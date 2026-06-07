@@ -11,18 +11,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _firestore = FirebaseFirestore.instance;
-  final _dataController = TextEditingController();
+  final _judulController = TextEditingController();
+  final _genreController = TextEditingController();
+  final _tahunController = TextEditingController();
+
 
   void _addData() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user != null && _dataController.text.isNotEmpty) {
-      await _firestore.collection('user_data').add({
-        'text': _dataController.text,
+    if (user != null && _judulController.text.isNotEmpty) {
+      await _firestore.collection('films').add({
+        'judul': _judulController.text,
+        'genre': _genreController.text,
+        'tahun': _tahunController.text,
         'createdAt': Timestamp.now(),
         'userId': user.uid,
         'userEmail': user.email,
       });
-      _dataController.clear();
+      _judulController.clear();
+      _genreController.clear();
+      _tahunController.clear();
     }
   }
 
@@ -31,7 +38,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Beranda & Data'),
+        backgroundColor: const Color.fromARGB(255, 82, 20, 20),
+        foregroundColor: Colors.white,
+        title: const Text('Daftar Film Saya'),
         actions: [
           IconButton(
             icon: const Icon(Icons.exit_to_app),
@@ -48,16 +57,40 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('Selamat datang, ${user?.email ?? 'Pengguna'}!'),
             const SizedBox(height: 20),
             TextField(
-              controller: _dataController,
+              controller: _judulController,
               decoration: const InputDecoration(
-                labelText: 'Masukkan data baru',
+                labelText: 'Judul',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _genreController,
+              decoration: const InputDecoration(
+                labelText: 'Genre',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _tahunController,
+              decoration: const InputDecoration(
+                labelText: 'Tahun',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
             ElevatedButton(
               onPressed: _addData,
-              child: const Text('Simpan Data'),
+              child: const Text('Simpan Film'),
+              style: ElevatedButton.styleFrom(
+              backgroundColor: const Color.fromARGB(255, 82, 20, 20),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 15,
+                 ),
+              ),
             ),
             const SizedBox(height: 20),
             const Text(
@@ -67,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
                 stream: _firestore
-                    .collection('user_data')
+                    .collection('films')
                     .where('userId', isEqualTo: user?.uid)
                     .orderBy('createdAt', descending: true)
                     .snapshots(),
@@ -79,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     return Center(child: Text('Error: ${snapshot.error}'));
                   }
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return const Center(child: Text('Belum ada data.'));
+                    return const Center(child: Text('Belum ada data film.'));
                   }
                   final docs = snapshot.data!.docs;
                   return ListView.builder(
@@ -89,9 +122,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       return Card(
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         child: ListTile(
-                          title: Text(data['text']),
+                          title: Text(data['judul']),
                           subtitle: Text(
-                            '${data['userEmail']} - ${(data['createdAt'] as Timestamp).toDate()}',
+                            '${data['genre']} - ${data['tahun']}',
                           ),
                         ),
                       );
